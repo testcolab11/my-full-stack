@@ -94,6 +94,13 @@ class Settings(BaseSettings):
     FIRST_SUPERUSER: EmailStr
     FIRST_SUPERUSER_PASSWORD: str
 
+    # LLM / Embeddings provider configuration
+    EMBEDDING_PROVIDER: str = "local"  # one of: openai, azure, local
+    OPENAI_API_KEY: str | None = None
+    AZURE_API_KEY: str | None = None
+    AZURE_ENDPOINT: str | None = None
+    LOCAL_EMBEDDING_MODEL_PATH: str | None = None
+
     def _check_default_secret(self, var_name: str, value: str | None) -> None:
         if value == "changethis":
             message = (

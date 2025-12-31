@@ -10,6 +10,8 @@ class UserBase(SQLModel):
     is_active: bool = True
     is_superuser: bool = False
     full_name: str | None = Field(default=None, max_length=255)
+    role: str = Field(default="operator", max_length=50)  # RBAC role
+    clearance_level: int = Field(default=1, ge=1, le=5)  # Clearance level 1-5
 
 
 # Properties to receive via API on creation

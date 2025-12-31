@@ -1,0 +1,42 @@
+name: Security tests
+
+on:
+  push:
+    branches: [ master ]
+  pull_request:
+    branches: [ master ]
+
+jobs:
+  security-tests:
+    runs-on: ubuntu-latest
+    services:
+      docker:
+        image: docker:24-dind
+        privileged: true
+        options: >-
+          --health-cmd="docker info >/dev/null" --health-interval=10s --health-timeout=5s --health-retries=5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v2
+
+      - name: Start Docker Compose stack
+        run: |
+          docker compose -f ./docker-compose.yml up -d --build
+
+      - name: Wait for DB
+        run: |
+          for i in {1..30}; do
+            docker compose exec -T db bash -c 'pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}' && break || sleep 2
+          done
+
+      - name: Run RBAC security tests
+        run: |
+          docker compose exec -T backend pytest tests/security/test_rbac.py -q -v
+
+      - name: Tear down
+        if: always()
+        run: |
+          docker compose -f ./docker-compose.yml down --volumes
